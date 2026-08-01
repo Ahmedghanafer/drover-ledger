@@ -451,28 +451,45 @@ function renderDashboard(){
 }
 
 // ----- EXPENSES -----
-const EXPENSE_CATEGORIES = ['Baby animals','Feed / crops','Pasture / farm slot','Transport','Other'];
+const EXPENSE_CATEGORIES = ['Baby animals','Feed / crops','Pasture / farm slot','Transport','Refund / Return','Other'];
 let editingExpenseId = null;
+
+// Same idea as Sales: if it's a buy order, track qty ordered vs qty actually filled.
+// If you cancel the unfilled remainder, the silver for that portion comes back automatically —
+// the amount spent is qtyFilled × price, not qtyOrdered × price.
+function computeExpenseAmount(e){
+  const qtyOrdered = e.qtyOrdered!==null && e.qtyOrdered!=='' ? Number(e.qtyOrdered) : null;
+  const unitPrice = e.unitPrice!==null && e.unitPrice!=='' ? Number(e.unitPrice) : null;
+  if(qtyOrdered!==null && unitPrice!==null){
+    const qtyFilled = e.qtyFilled!==null && e.qtyFilled!=='' ? Math.min(Number(e.qtyFilled), qtyOrdered) : qtyOrdered;
+    const spent = qtyFilled * unitPrice;
+    const refunded = (qtyOrdered - qtyFilled) * unitPrice;
+    return { amount: spent, qtyOrdered, qtyFilled, refunded, hasQty:true };
+  }
+  return { amount: Number(e.amount)||0, qtyOrdered:null, qtyFilled:null, refunded:0, hasQty:false };
+}
 
 function renderExpenses(){
   const el = document.getElementById('page-expenses');
   el.innerHTML = `
     <div class="card">
       <h2 id="expFormTitle">Log an expense</h2>
-      <p class="hint">Anything spent to get the venture running — baby animals, feed, pasture upkeep, hauling. If a buy order filled in two batches at different prices, log each batch as its own row.</p>
+      <p class="hint">Fill in Qty ordered + Price/unit for buy orders — if you only got a partial fill and cancelled the rest, set Qty filled lower and the amount adjusts automatically. Leave qty/price blank for flat costs (pasture, etc.) and just type an Amount. For a standalone refund not tied to a specific order, use the "Refund / Return" category with a negative amount.</p>
       <div class="form-banner" id="expEditBanner">Editing an existing entry — Save changes or Cancel below.</div>
       <div class="grid2">
         <div class="field"><label>Date</label><input type="date" id="expDate"></div>
         <div class="field"><label>Paid by</label><select id="expPaidBy">${state.partners.map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}</select></div>
       </div>
-      <div class="field"><label>Description</label><input type="text" id="expDesc" placeholder="e.g. Baby cows, batch 1 of 2"></div>
+      <div class="field"><label>Description</label><input type="text" id="expDesc" placeholder="e.g. Baby cows order"></div>
+      <div class="field"><label>Category</label><select id="expCat">${EXPENSE_CATEGORIES.map(c=>`<option>${c}</option>`).join('')}</select></div>
       <div class="grid3">
-        <div class="field"><label>Category</label><select id="expCat">${EXPENSE_CATEGORIES.map(c=>`<option>${c}</option>`).join('')}</select></div>
-        <div class="field optional"><label>Qty (optional)</label><input type="number" id="expQty" min="0" step="1" placeholder="—"></div>
+        <div class="field optional"><label>Qty ordered (optional)</label><input type="number" id="expQtyOrdered" min="0" step="1" placeholder="—"></div>
         <div class="field optional"><label>Price/unit (optional)</label><input type="number" id="expUnitPrice" min="0" step="1" placeholder="—"></div>
+        <div class="field optional"><label>Qty filled (optional)</label><input type="number" id="expQtyFilled" min="0" step="1" placeholder="same as ordered"></div>
       </div>
-      <div class="field"><label>Amount (silver)</label><input type="number" id="expAmount" min="0" step="1" placeholder="0"></div>
-      <div class="row-inline">
+      <div class="field"><label>Amount (silver) — auto-fills from qty × price above, or type it directly. Use a negative number for a refund.</label><input type="number" id="expAmount" step="1" placeholder="0"></div>
+      <div id="expPreview" class="calc-result" style="display:none;"></div>
+      <div class="row-inline" style="margin-top:10px;">
         <button class="btn" id="addExpenseBtn">Add expense</button>
         <button class="btn ghost" id="cancelExpenseEdit" style="display:none;">Cancel edit</button>
       </div>
@@ -480,17 +497,25 @@ function renderExpenses(){
     <div class="card">
       <h2>Expense log</h2>
       <table>
-        <thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Paid by</th><th class="num">Amount</th><th></th></tr></thead>
+        <thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Paid by</th><th class="num">Qty</th><th class="num">Amount</th><th></th></tr></thead>
         <tbody id="expenseRows"></tbody>
       </table>
     </div>
   `;
-  document.getElementById('expQty').addEventListener('input', autoFillExpAmount);
-  document.getElementById('expUnitPrice').addEventListener('input', autoFillExpAmount);
-  function autoFillExpAmount(){
-    const q = Number(document.getElementById('expQty').value);
-    const p = Number(document.getElementById('expUnitPrice').value);
-    if(q>0 && p>0) document.getElementById('expAmount').value = q*p;
+  ['expQtyOrdered','expUnitPrice','expQtyFilled'].forEach(id=>document.getElementById(id).addEventListener('input', updateExpPreview));
+  function updateExpPreview(){
+    const qtyOrderedRaw = document.getElementById('expQtyOrdered').value;
+    const unitPriceRaw = document.getElementById('expUnitPrice').value;
+    const box = document.getElementById('expPreview');
+    if(qtyOrderedRaw==='' || unitPriceRaw===''){ box.style.display='none'; return; }
+    const r = computeExpenseAmount({ qtyOrdered:qtyOrderedRaw, unitPrice:unitPriceRaw, qtyFilled:document.getElementById('expQtyFilled').value });
+    document.getElementById('expAmount').value = r.amount;
+    box.style.display='block';
+    box.innerHTML = `
+      <div class="line"><span>Qty ordered × price</span><span>${money(r.qtyOrdered*Number(unitPriceRaw))}</span></div>
+      ${r.qtyFilled<r.qtyOrdered?`<div class="line"><span>Refunded (${r.qtyOrdered-r.qtyFilled} unfilled × price)</span><span>−${money(r.refunded)}</span></div>`:''}
+      <div class="line final"><span>Actually spent</span><span>${money(r.amount)}</span></div>
+    `;
   }
   document.getElementById('addExpenseBtn').addEventListener('click', saveExpenseForm);
   document.getElementById('cancelExpenseEdit').addEventListener('click', ()=>{ editingExpenseId=null; renderExpenses(); });
@@ -501,19 +526,21 @@ function renderExpenseRows(){
   const tbody = document.getElementById('expenseRows');
   const rows = [...state.expenses].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
   if(rows.length===0){
-    tbody.innerHTML = `<tr class="empty-row"><td colspan="6">No expenses logged yet</td></tr>`;
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="7">No expenses logged yet</td></tr>`;
     return;
   }
-  tbody.innerHTML = rows.map(e=>`
-    <tr class="${e.id===editingExpenseId?'editing-row':''}">
+  tbody.innerHTML = rows.map(e=>{
+    const r = computeExpenseAmount(e);
+    return `<tr class="${e.id===editingExpenseId?'editing-row':''}">
       <td>${fmtDate(e.date)}</td>
-      <td class="desc">${e.desc||'—'}</td>
+      <td class="desc">${e.desc||'—'} ${r.hasQty && r.qtyFilled<r.qtyOrdered?'<span class="pill gold">partial, cancelled rest</span>':''}</td>
       <td><span class="pill rust">${e.category}</span></td>
       <td class="desc">${partnerName(e.paidBy)}</td>
-      <td class="num">${money(e.amount)}</td>
+      <td class="num">${r.hasQty ? `${r.qtyOrdered} / ${r.qtyFilled}` : '—'}</td>
+      <td class="num" style="color:${r.amount<0?'var(--sage-bright)':'var(--ink)'}">${money(r.amount)}</td>
       <td class="actions"><button class="btn edit" data-edit-exp="${e.id}">Edit</button><button class="btn danger" data-del-exp="${e.id}">Remove</button></td>
-    </tr>
-  `).join('');
+    </tr>`;
+  }).join('');
   tbody.querySelectorAll('[data-del-exp]').forEach(b=>b.addEventListener('click', ()=>{
     state.expenses = state.expenses.filter(e=>e.id!==b.dataset.delExp);
     if(editingExpenseId===b.dataset.delExp) editingExpenseId=null;
@@ -526,8 +553,9 @@ function renderExpenseRows(){
     document.getElementById('expPaidBy').value = e.paidBy;
     document.getElementById('expDesc').value = e.desc||'';
     document.getElementById('expCat').value = e.category;
-    document.getElementById('expQty').value = e.qty||'';
-    document.getElementById('expUnitPrice').value = e.unitPrice||'';
+    document.getElementById('expQtyOrdered').value = e.qtyOrdered ?? '';
+    document.getElementById('expUnitPrice').value = e.unitPrice ?? '';
+    document.getElementById('expQtyFilled').value = e.qtyFilled ?? '';
     document.getElementById('expAmount').value = e.amount;
     document.getElementById('expFormTitle').textContent = 'Edit expense';
     document.getElementById('expEditBanner').classList.add('show');
@@ -539,14 +567,23 @@ function renderExpenseRows(){
 
 function saveExpenseForm(){
   const desc = document.getElementById('expDesc').value.trim();
-  const amount = Number(document.getElementById('expAmount').value);
-  if(!amount || amount<=0){ document.getElementById('expAmount').focus(); return; }
+  const qtyOrderedRaw = document.getElementById('expQtyOrdered').value;
+  const unitPriceRaw = document.getElementById('expUnitPrice').value;
+  const qtyFilledRaw = document.getElementById('expQtyFilled').value;
+  let amount;
+  if(qtyOrderedRaw!=='' && unitPriceRaw!==''){
+    amount = computeExpenseAmount({ qtyOrdered:qtyOrderedRaw, unitPrice:unitPriceRaw, qtyFilled:qtyFilledRaw }).amount;
+  } else {
+    amount = Number(document.getElementById('expAmount').value);
+  }
+  if(!amount){ document.getElementById('expAmount').focus(); return; }
   const payload = {
     date: document.getElementById('expDate').value || todayStr(),
     desc, category: document.getElementById('expCat').value,
     paidBy: document.getElementById('expPaidBy').value,
-    qty: document.getElementById('expQty').value || null,
-    unitPrice: document.getElementById('expUnitPrice').value || null,
+    qtyOrdered: qtyOrderedRaw!=='' ? Number(qtyOrderedRaw) : null,
+    unitPrice: unitPriceRaw!=='' ? Number(unitPriceRaw) : null,
+    qtyFilled: qtyFilledRaw!=='' ? Number(qtyFilledRaw) : (qtyOrderedRaw!==''?Number(qtyOrderedRaw):null),
     amount
   };
   if(editingExpenseId){
