@@ -1,0 +1,952 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Drover's Ledger</title>
+<style>
+  :root{
+    --bg:#161c14;
+    --panel:#1f271b;
+    --panel-alt:#252f20;
+    --border:rgba(200,155,60,0.16);
+    --border-strong:rgba(200,155,60,0.35);
+    --ink:#ece4d3;
+    --ink-dim:#a49b84;
+    --ink-faint:#736c5c;
+    --gold:#c89b3c;
+    --gold-bright:#e6bd63;
+    --rust:#b1543f;
+    --rust-bright:#d16a52;
+    --sage:#84a074;
+    --sage-bright:#a3c191;
+    --font-display: Georgia, 'Iowan Old Style', 'Palatino Linotype', 'Book Antiqua', serif;
+    --font-mono: 'SF Mono', 'Consolas', 'Menlo', 'Courier New', monospace;
+    --font-body: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif;
+  }
+  *{box-sizing:border-box;}
+  body{
+    margin:0;
+    background:
+      radial-gradient(ellipse at top left, rgba(200,155,60,0.06), transparent 55%),
+      var(--bg);
+    color:var(--ink);
+    font-family:var(--font-body);
+    -webkit-font-smoothing:antialiased;
+    min-height:100vh;
+    padding-bottom:60px;
+  }
+  ::selection{background:var(--gold); color:#161c14;}
+
+  header{
+    padding:32px 20px 20px;
+    border-bottom:1px solid var(--border);
+    background:linear-gradient(180deg, rgba(200,155,60,0.05), transparent);
+  }
+  .brand-row{
+    display:flex; align-items:baseline; gap:12px; flex-wrap:wrap;
+    max-width:920px; margin:0 auto;
+  }
+  .brand-mark{
+    font-family:var(--font-display);
+    font-size:15px; letter-spacing:0.28em; color:var(--gold);
+    text-transform:uppercase; border:1px solid var(--border-strong);
+    padding:4px 9px; border-radius:2px;
+  }
+  h1{
+    font-family:var(--font-display);
+    font-weight:400; font-size:34px; margin:10px auto 4px;
+    max-width:920px; letter-spacing:0.01em;
+  }
+  .subtitle{
+    max-width:920px; margin:0 auto; color:var(--ink-dim); font-size:14.5px;
+  }
+  .subtitle b{color:var(--ink);}
+
+  nav{
+    max-width:920px; margin:22px auto 0; padding:0 20px;
+    display:flex; gap:2px; flex-wrap:wrap;
+  }
+  .tab{
+    font-family:var(--font-body); font-size:13.5px; font-weight:600;
+    color:var(--ink-dim); background:var(--panel);
+    border:1px solid var(--border); border-bottom:none;
+    padding:10px 16px; cursor:pointer; border-radius:6px 6px 0 0;
+    letter-spacing:0.01em; transition:color .15s, background .15s;
+  }
+  .tab:hover{color:var(--ink);}
+  .tab.active{
+    color:var(--gold-bright); background:var(--panel-alt);
+    border-color:var(--border-strong);
+  }
+
+  main{max-width:920px; margin:0 auto; padding:22px 20px 0;}
+  .page{display:none; animation:fade .2s ease;}
+  .page.active{display:block;}
+  @keyframes fade{from{opacity:0; transform:translateY(3px);} to{opacity:1; transform:none;}}
+
+  .card{
+    background:var(--panel-alt); border:1px solid var(--border);
+    border-radius:8px; padding:20px; margin-bottom:16px;
+  }
+  .card h2{
+    font-family:var(--font-display); font-weight:400; font-size:19px;
+    margin:0 0 4px; color:var(--ink);
+  }
+  .card .hint{color:var(--ink-faint); font-size:12.5px; margin:0 0 16px;}
+
+  .grid2{display:grid; grid-template-columns:1fr 1fr; gap:14px;}
+  .grid3{display:grid; grid-template-columns:repeat(3,1fr); gap:14px;}
+  .grid4{display:grid; grid-template-columns:repeat(4,1fr); gap:14px;}
+  @media(max-width:640px){ .grid2,.grid3,.grid4{grid-template-columns:1fr;} }
+
+  label{display:block; font-size:12px; color:var(--ink-dim); margin-bottom:5px; letter-spacing:0.02em;}
+  input[type=text], input[type=number], input[type=date], select{
+    width:100%; background:var(--bg); border:1px solid var(--border-strong);
+    color:var(--ink); padding:9px 10px; border-radius:5px; font-size:14px;
+    font-family:var(--font-body);
+  }
+  input:focus, select:focus{outline:none; border-color:var(--gold);}
+  .field{margin-bottom:12px;}
+  .field.optional label{color:var(--ink-faint);}
+  .row-inline{display:flex; gap:10px; align-items:flex-end; flex-wrap:wrap;}
+
+  .btn{
+    font-family:var(--font-body); font-weight:700; font-size:13px;
+    letter-spacing:0.02em; padding:10px 18px; border-radius:5px;
+    border:1px solid var(--border-strong); background:var(--gold);
+    color:#1a1006; cursor:pointer; transition:background .15s, transform .1s;
+  }
+  .btn:hover{background:var(--gold-bright);}
+  .btn:active{transform:scale(0.98);}
+  .btn.secondary{background:transparent; color:var(--ink); border-color:var(--border-strong);}
+  .btn.secondary:hover{border-color:var(--gold); color:var(--gold-bright);}
+  .btn.danger{background:transparent; color:var(--rust-bright); border-color:transparent; padding:4px 8px; font-size:12px;}
+  .btn.danger:hover{background:rgba(177,84,63,0.15);}
+  .btn.edit{background:transparent; color:var(--sage-bright); border-color:transparent; padding:4px 8px; font-size:12px;}
+  .btn.edit:hover{background:rgba(132,160,116,0.15);}
+  .btn.ghost{background:transparent; color:var(--ink-dim); border:1px solid var(--border); padding:9px 14px;}
+  .btn.ghost:hover{color:var(--ink); border-color:var(--border-strong);}
+
+  .toggle-row{display:flex; gap:8px; margin-bottom:12px;}
+  .toggle{
+    flex:1; text-align:center; padding:9px; border-radius:5px; cursor:pointer;
+    border:1px solid var(--border-strong); font-size:13px; font-weight:600; color:var(--ink-dim);
+  }
+  .toggle.on{background:rgba(200,155,60,0.18); color:var(--gold-bright); border-color:var(--gold);}
+
+  table{width:100%; border-collapse:collapse; font-size:13.5px;}
+  th{
+    text-align:left; font-size:11px; letter-spacing:0.05em; text-transform:uppercase;
+    color:var(--ink-faint); padding:8px 8px; border-bottom:1px solid var(--border-strong); font-weight:600;
+  }
+  td{padding:9px 8px; border-bottom:1px solid var(--border); font-family:var(--font-mono); color:var(--ink);}
+  td.desc{font-family:var(--font-body);}
+  td.actions{white-space:nowrap;}
+  tr:hover td{background:rgba(200,155,60,0.04);}
+  tr.editing-row td{background:rgba(200,155,60,0.1);}
+  .num{text-align:right; font-variant-numeric:tabular-nums;}
+  .empty-row td{color:var(--ink-faint); font-family:var(--font-body); text-align:center; padding:22px 0;}
+
+  .pill{
+    display:inline-block; font-family:var(--font-body); font-size:10.5px; font-weight:700;
+    padding:2px 7px; border-radius:20px; letter-spacing:0.02em;
+  }
+  .pill.rust{background:rgba(177,84,63,0.2); color:var(--rust-bright);}
+  .pill.sage{background:rgba(132,160,116,0.2); color:var(--sage-bright);}
+  .pill.gold{background:rgba(200,155,60,0.2); color:var(--gold-bright);}
+
+  .stat-strip{display:grid; grid-template-columns:repeat(3,1fr); gap:1px; background:var(--border); border:1px solid var(--border); border-radius:8px; overflow:hidden; margin-bottom:16px;}
+  .stat{background:var(--panel-alt); padding:16px; text-align:center;}
+  .stat .v{font-family:var(--font-mono); font-size:22px; color:var(--gold-bright); font-variant-numeric:tabular-nums;}
+  .stat .l{font-size:11px; color:var(--ink-faint); letter-spacing:0.04em; text-transform:uppercase; margin-top:4px;}
+
+  .partner-card{background:var(--panel); border:1px solid var(--border); border-radius:8px; padding:16px; }
+  .partner-card h3{font-family:var(--font-display); font-weight:400; font-size:17px; margin:0 0 10px; color:var(--gold-bright);}
+  .partner-card .line{display:flex; justify-content:space-between; font-size:13px; padding:5px 0; border-bottom:1px dashed var(--border); font-family:var(--font-mono);}
+  .partner-card .line span:first-child{font-family:var(--font-body); color:var(--ink-dim);}
+  .partner-card .line.total{border-bottom:none; border-top:1px solid var(--border-strong); margin-top:4px; padding-top:9px; font-weight:700;}
+
+  .settle-banner{
+    text-align:center; padding:22px; border-radius:8px; border:1px solid var(--gold);
+    background:linear-gradient(180deg, rgba(200,155,60,0.1), rgba(200,155,60,0.02));
+    margin-bottom:16px;
+  }
+  .settle-banner .amt{font-family:var(--font-mono); font-size:30px; color:var(--gold-bright); font-variant-numeric:tabular-nums;}
+  .settle-banner .who{font-size:14px; color:var(--ink-dim); margin-top:4px;}
+
+  .calc-result{background:var(--panel); border:1px solid var(--border-strong); border-radius:6px; padding:14px 16px; margin-top:14px;}
+  .calc-result .line{display:flex; justify-content:space-between; font-family:var(--font-mono); font-size:13.5px; padding:4px 0;}
+  .calc-result .line.final{border-top:1px solid var(--border-strong); margin-top:6px; padding-top:8px; font-weight:700; color:var(--sage-bright); font-size:15px;}
+  .calc-result .line span:first-child{font-family:var(--font-body); color:var(--ink-dim);}
+
+  .save-note{position:fixed; bottom:16px; right:16px; background:var(--panel-alt); border:1px solid var(--gold); color:var(--gold-bright); font-size:12px; padding:8px 14px; border-radius:6px; opacity:0; transition:opacity .3s; pointer-events:none;}
+  .save-note.show{opacity:1;}
+
+  .loading{text-align:center; padding:60px 20px; color:var(--ink-faint); font-family:var(--font-display); font-size:16px;}
+  .shared-note{font-size:11.5px; color:var(--ink-faint); margin-top:2px;}
+  .form-banner{font-size:12px; color:var(--gold-bright); margin-bottom:12px; display:none;}
+  .form-banner.show{display:block;}
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Drover's Ledger</h1>
+  <p class="subtitle">Shared books for an Albion Online livestock venture — <b id="partnerNamesLine">two partners</b>.</p>
+  <p class="subtitle shared-note">This ledger's data is shared with anyone who has this page's link — treat it as a joint account book, not a private one.</p>
+</header>
+
+<nav>
+  <div class="tab active" data-page="dashboard">Dashboard</div>
+  <div class="tab" data-page="expenses">Expenses</div>
+  <div class="tab" data-page="sales">Sales</div>
+  <div class="tab" data-page="calculator">Tax Calculator</div>
+  <div class="tab" data-page="settlements">Settlements</div>
+  <div class="tab" data-page="setup">Setup</div>
+</nav>
+
+<main id="main">
+  <div class="loading" id="loadingMsg">Opening the ledger…</div>
+</main>
+
+<div class="save-note" id="saveNote">Saved</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-app.js";
+import { getFirestore, doc, setDoc, onSnapshot } from "https://www.gstatic.com/firebasejs/12.17.0/firebase-firestore.js";
+
+// Your Firebase project config (safe to expose client-side — access is controlled by Firestore Rules, not this key)
+const firebaseConfig = {
+  apiKey: "AIzaSyCtMVUOss3gNh0YEEemyXQph88Uraazm1Q",
+  authDomain: "drover-ledger.firebaseapp.com",
+  projectId: "drover-ledger",
+  storageBucket: "drover-ledger.firebasestorage.app",
+  messagingSenderId: "368409151717",
+  appId: "1:368409151717:web:9a3eb3a7aa4d50f4f22c0c",
+  measurementId: "G-V7DSMKM9VZ"
+};
+const firebaseApp = initializeApp(firebaseConfig);
+const db = getFirestore(firebaseApp);
+const LEDGER_DOC = doc(db, 'ledger', 'shared-state');
+
+let state = null;
+
+const DEFAULT_STATE = {
+  partners: [
+    { id:'A', name:'You', premium:true },
+    { id:'B', name:'Partner', premium:false }
+  ],
+  splitMode: 'equal',
+  customSplits: { A:50, B:50 },
+  taxRates: { setupFee:2.5, premiumTax:4, nonPremiumTax:8 },
+  expenses: [],
+  sales: [],
+  settlements: []
+};
+
+function uid(){ return Date.now().toString(36) + Math.random().toString(36).slice(2,7); }
+function money(n){
+  const v = Number(n)||0;
+  return v.toLocaleString('en-US',{maximumFractionDigits:0});
+}
+function fmtDate(d){
+  if(!d) return '—';
+  const dt = new Date(d+'T00:00:00');
+  if(isNaN(dt)) return d;
+  return dt.toLocaleDateString('en-US',{month:'short', day:'numeric'});
+}
+function todayStr(){ return new Date().toISOString().slice(0,10); }
+
+let firstSnapshotHandled = false;
+let applyingRemoteUpdate = false;
+
+function loadState(){
+  onSnapshot(LEDGER_DOC, (snap) => {
+    if(snap.exists()){
+      applyingRemoteUpdate = true;
+      state = Object.assign(structuredClone(DEFAULT_STATE), snap.data());
+      state.taxRates = Object.assign(structuredClone(DEFAULT_STATE.taxRates), state.taxRates||{});
+      state.customSplits = Object.assign(structuredClone(DEFAULT_STATE.customSplits), state.customSplits||{});
+      applyingRemoteUpdate = false;
+    } else if(!firstSnapshotHandled){
+      // first ever run — seed the document
+      state = structuredClone(DEFAULT_STATE);
+      setDoc(LEDGER_DOC, state).catch(e=>console.error('Seed write failed', e));
+    }
+    if(!firstSnapshotHandled){
+      firstSnapshotHandled = true;
+      document.getElementById('loadingMsg').remove();
+      buildMain();
+    }
+    renderAll();
+  }, (err) => {
+    console.error('Firestore sync error', err);
+    if(!firstSnapshotHandled){
+      firstSnapshotHandled = true;
+      document.getElementById('loadingMsg').textContent = "Couldn't connect to the shared database — check your Firestore rules are published, and that this page is served over http:// or https:// (not opened directly as a local file).";
+    }
+  });
+}
+
+let saveTimer = null;
+function saveState(){
+  if(applyingRemoteUpdate) return; // don't echo back a write we just received
+  clearTimeout(saveTimer);
+  saveTimer = setTimeout(async () => {
+    try{
+      await setDoc(LEDGER_DOC, state);
+      flashSaved();
+    } catch(e){
+      console.error('Save failed', e);
+      alert("Couldn't save to the shared database. Check your internet connection and try again.");
+    }
+  }, 250);
+}
+function flashSaved(){
+  const n = document.getElementById('saveNote');
+  n.classList.add('show');
+  setTimeout(()=>n.classList.remove('show'), 900);
+}
+
+function partnerName(id){
+  const p = state.partners.find(p=>p.id===id);
+  return p ? p.name : id;
+}
+function splitShare(id){
+  if(state.splitMode==='equal'){
+    return 1/state.partners.length;
+  }
+  const total = state.partners.reduce((s,p)=>s+(Number(state.customSplits[p.id])||0),0) || 100;
+  return (Number(state.customSplits[id])||0)/total;
+}
+
+// ---------- computation ----------
+// Each sale row represents ONE listing event: you listed `qtyListed` units at `price`,
+// and `qtySold` of them actually sold before the order finished or expired.
+// Setup fee is charged on the full listed value (it's non-refundable even on a partial fill).
+// Sales tax is charged only on the value that actually sold.
+// A partial fill + relist of the remainder is just a second row: list the leftover qty at the new price.
+function computeSaleNet(sale){
+  const qtyListed = Number(sale.qtyListed)||0;
+  const qtySold = Math.min(Number(sale.qtySold)||0, qtyListed);
+  const price = Number(sale.price)||0;
+  const listedValue = qtyListed * price;
+  const soldValue = qtySold * price;
+  const setupRate = (Number(state.taxRates.setupFee)||0)/100;
+  const seller = state.partners.find(p=>p.id===sale.seller);
+  const taxRate = ((seller && seller.premium) ? Number(state.taxRates.premiumTax) : Number(state.taxRates.nonPremiumTax))/100;
+  const setupFee = listedValue * setupRate;
+  const tax = soldValue * taxRate;
+  const net = soldValue - setupFee - tax;
+  return { listedValue, soldValue, setupFee, tax, net, taxRatePct: taxRate*100, qtyListed, qtySold, unfilled: qtyListed-qtySold };
+}
+
+function computeLedger(){
+  const totalInvested = state.expenses.reduce((s,e)=>s+(Number(e.amount)||0),0);
+  const totalCollected = state.sales.reduce((s,sale)=>s+computeSaleNet(sale).net,0);
+  const netProfit = totalCollected - totalInvested;
+
+  const perPartner = {};
+  state.partners.forEach(p=>{
+    const invested = state.expenses.filter(e=>e.paidBy===p.id).reduce((s,e)=>s+(Number(e.amount)||0),0);
+    const collected = state.sales.filter(s=>s.seller===p.id).reduce((s,sale)=>s+computeSaleNet(sale).net,0);
+    const share = splitShare(p.id);
+    const entitled = invested + share*netProfit;
+    const sent = state.settlements.filter(s=>s.from===p.id).reduce((s,x)=>s+(Number(x.amount)||0),0);
+    const received = state.settlements.filter(s=>s.to===p.id).reduce((s,x)=>s+(Number(x.amount)||0),0);
+    const holding = collected - sent + received;
+    const balance = entitled - holding;
+    perPartner[p.id] = { invested, collected, share, entitled, sent, received, holding, balance };
+  });
+
+  return { totalInvested, totalCollected, netProfit, perPartner };
+}
+
+// ---------- render shell ----------
+function buildMain(){
+  document.getElementById('main').innerHTML = `
+    <div class="page" id="page-dashboard"></div>
+    <div class="page" id="page-expenses"></div>
+    <div class="page" id="page-sales"></div>
+    <div class="page" id="page-calculator"></div>
+    <div class="page" id="page-settlements"></div>
+    <div class="page" id="page-setup"></div>
+  `;
+  document.querySelectorAll('.tab').forEach(tab=>{
+    tab.addEventListener('click', ()=>switchTab(tab.dataset.page));
+  });
+  switchTab('dashboard');
+}
+
+function switchTab(name){
+  document.querySelectorAll('.tab').forEach(t=>t.classList.toggle('active', t.dataset.page===name));
+  document.querySelectorAll('.page').forEach(p=>p.classList.toggle('active', p.id==='page-'+name));
+  renderPage(name);
+}
+
+function renderAll(){
+  document.getElementById('partnerNamesLine').textContent = state.partners.map(p=>p.name).join(' & ');
+  const active = document.querySelector('.tab.active');
+  if(active) renderPage(active.dataset.page);
+}
+
+function renderPage(name){
+  if(name==='dashboard') renderDashboard();
+  if(name==='expenses') renderExpenses();
+  if(name==='sales') renderSales();
+  if(name==='calculator') renderCalculator();
+  if(name==='settlements') renderSettlements();
+  if(name==='setup') renderSetup();
+}
+
+// ----- DASHBOARD -----
+function renderDashboard(){
+  const l = computeLedger();
+  const el = document.getElementById('page-dashboard');
+
+  let settleHtml = '';
+  const ids = state.partners.map(p=>p.id);
+  if(ids.length===2){
+    const [a,b] = ids;
+    const balA = l.perPartner[a].balance;
+    if(Math.abs(balA) < 1){
+      settleHtml = `<div class="settle-banner"><div class="amt">Settled up</div><div class="who">Nobody owes anybody right now</div></div>`;
+    } else if(balA > 0){
+      settleHtml = `<div class="settle-banner"><div class="amt">${money(balA)} silver</div><div class="who"><b>${partnerName(b)}</b> owes <b>${partnerName(a)}</b></div></div>`;
+    } else {
+      settleHtml = `<div class="settle-banner"><div class="amt">${money(-balA)} silver</div><div class="who"><b>${partnerName(a)}</b> owes <b>${partnerName(b)}</b></div></div>`;
+    }
+  }
+
+  const partnerCards = state.partners.map(p=>{
+    const d = l.perPartner[p.id];
+    return `<div class="partner-card">
+      <h3>${p.name} ${p.premium?'<span class="pill gold">Premium</span>':'<span class="pill">Non-premium</span>'}</h3>
+      <div class="line"><span>Paid in (expenses)</span><span>${money(d.invested)}</span></div>
+      <div class="line"><span>Collected from sales</span><span>${money(d.collected)}</span></div>
+      <div class="line"><span>Profit share (${Math.round(d.share*100)}%)</span><span>${money(d.entitled - d.invested)}</span></div>
+      <div class="line"><span>Settlements sent / received</span><span>${money(d.sent)} / ${money(d.received)}</span></div>
+      <div class="line total"><span>${d.balance>=0?'Owed to '+p.name:'Owes the venture'}</span><span>${money(Math.abs(d.balance))}</span></div>
+    </div>`;
+  }).join('');
+
+  const unfilled = state.sales.filter(s=>computeSaleNet(s).unfilled > 0);
+  const unfilledNote = unfilled.length ? `<div class="card"><h2>Open / unfilled listings</h2><p class="hint" style="margin-bottom:0;">${unfilled.length} listing${unfilled.length>1?'s':''} still ${unfilled.length>1?'have':'has'} unsold quantity. If you relisted the remainder at a new price, log that as a separate row on the Sales tab.</p></div>` : '';
+
+  el.innerHTML = `
+    <div class="stat-strip">
+      <div class="stat"><div class="v">${money(l.totalInvested)}</div><div class="l">Total invested</div></div>
+      <div class="stat"><div class="v">${money(l.totalCollected)}</div><div class="l">Total revenue (after tax)</div></div>
+      <div class="stat"><div class="v" style="color:${l.netProfit>=0?'var(--sage-bright)':'var(--rust-bright)'}">${money(l.netProfit)}</div><div class="l">Net profit</div></div>
+    </div>
+    ${settleHtml}
+    <div class="grid2">${partnerCards}</div>
+    ${unfilledNote}
+    <div class="card" style="margin-top:16px;">
+      <h2>How the balance is figured</h2>
+      <p class="hint" style="margin-bottom:0;">Each partner is entitled to what they paid in, plus their split of net profit. Sales income is credited to whoever's character actually sold the item. Settlements are silver transfers you log by hand once you actually pay each other. The "owed" figure is what's left after all of that nets out.</p>
+    </div>
+  `;
+}
+
+// ----- EXPENSES -----
+const EXPENSE_CATEGORIES = ['Baby animals','Feed / crops','Pasture / farm slot','Transport','Other'];
+let editingExpenseId = null;
+
+function renderExpenses(){
+  const el = document.getElementById('page-expenses');
+  el.innerHTML = `
+    <div class="card">
+      <h2 id="expFormTitle">Log an expense</h2>
+      <p class="hint">Anything spent to get the venture running — baby animals, feed, pasture upkeep, hauling. If a buy order filled in two batches at different prices, log each batch as its own row.</p>
+      <div class="form-banner" id="expEditBanner">Editing an existing entry — Save changes or Cancel below.</div>
+      <div class="grid2">
+        <div class="field"><label>Date</label><input type="date" id="expDate"></div>
+        <div class="field"><label>Paid by</label><select id="expPaidBy">${state.partners.map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}</select></div>
+      </div>
+      <div class="field"><label>Description</label><input type="text" id="expDesc" placeholder="e.g. Baby cows, batch 1 of 2"></div>
+      <div class="grid3">
+        <div class="field"><label>Category</label><select id="expCat">${EXPENSE_CATEGORIES.map(c=>`<option>${c}</option>`).join('')}</select></div>
+        <div class="field optional"><label>Qty (optional)</label><input type="number" id="expQty" min="0" step="1" placeholder="—"></div>
+        <div class="field optional"><label>Price/unit (optional)</label><input type="number" id="expUnitPrice" min="0" step="1" placeholder="—"></div>
+      </div>
+      <div class="field"><label>Amount (silver)</label><input type="number" id="expAmount" min="0" step="1" placeholder="0"></div>
+      <div class="row-inline">
+        <button class="btn" id="addExpenseBtn">Add expense</button>
+        <button class="btn ghost" id="cancelExpenseEdit" style="display:none;">Cancel edit</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Expense log</h2>
+      <table>
+        <thead><tr><th>Date</th><th>Description</th><th>Category</th><th>Paid by</th><th class="num">Amount</th><th></th></tr></thead>
+        <tbody id="expenseRows"></tbody>
+      </table>
+    </div>
+  `;
+  document.getElementById('expQty').addEventListener('input', autoFillExpAmount);
+  document.getElementById('expUnitPrice').addEventListener('input', autoFillExpAmount);
+  function autoFillExpAmount(){
+    const q = Number(document.getElementById('expQty').value);
+    const p = Number(document.getElementById('expUnitPrice').value);
+    if(q>0 && p>0) document.getElementById('expAmount').value = q*p;
+  }
+  document.getElementById('addExpenseBtn').addEventListener('click', saveExpenseForm);
+  document.getElementById('cancelExpenseEdit').addEventListener('click', ()=>{ editingExpenseId=null; renderExpenses(); });
+  renderExpenseRows();
+}
+
+function renderExpenseRows(){
+  const tbody = document.getElementById('expenseRows');
+  const rows = [...state.expenses].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  if(rows.length===0){
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="6">No expenses logged yet</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = rows.map(e=>`
+    <tr class="${e.id===editingExpenseId?'editing-row':''}">
+      <td>${fmtDate(e.date)}</td>
+      <td class="desc">${e.desc||'—'}</td>
+      <td><span class="pill rust">${e.category}</span></td>
+      <td class="desc">${partnerName(e.paidBy)}</td>
+      <td class="num">${money(e.amount)}</td>
+      <td class="actions"><button class="btn edit" data-edit-exp="${e.id}">Edit</button><button class="btn danger" data-del-exp="${e.id}">Remove</button></td>
+    </tr>
+  `).join('');
+  tbody.querySelectorAll('[data-del-exp]').forEach(b=>b.addEventListener('click', ()=>{
+    state.expenses = state.expenses.filter(e=>e.id!==b.dataset.delExp);
+    if(editingExpenseId===b.dataset.delExp) editingExpenseId=null;
+    saveState(); renderExpenses(); if(document.querySelector('.tab.active').dataset.page==='dashboard') renderDashboard();
+  }));
+  tbody.querySelectorAll('[data-edit-exp]').forEach(b=>b.addEventListener('click', ()=>{
+    const e = state.expenses.find(x=>x.id===b.dataset.editExp);
+    editingExpenseId = e.id;
+    document.getElementById('expDate').value = e.date||'';
+    document.getElementById('expPaidBy').value = e.paidBy;
+    document.getElementById('expDesc').value = e.desc||'';
+    document.getElementById('expCat').value = e.category;
+    document.getElementById('expQty').value = e.qty||'';
+    document.getElementById('expUnitPrice').value = e.unitPrice||'';
+    document.getElementById('expAmount').value = e.amount;
+    document.getElementById('expFormTitle').textContent = 'Edit expense';
+    document.getElementById('expEditBanner').classList.add('show');
+    document.getElementById('addExpenseBtn').textContent = 'Save changes';
+    document.getElementById('cancelExpenseEdit').style.display = 'inline-block';
+    window.scrollTo({top:0, behavior:'smooth'});
+  }));
+}
+
+function saveExpenseForm(){
+  const desc = document.getElementById('expDesc').value.trim();
+  const amount = Number(document.getElementById('expAmount').value);
+  if(!amount || amount<=0){ document.getElementById('expAmount').focus(); return; }
+  const payload = {
+    date: document.getElementById('expDate').value || todayStr(),
+    desc, category: document.getElementById('expCat').value,
+    paidBy: document.getElementById('expPaidBy').value,
+    qty: document.getElementById('expQty').value || null,
+    unitPrice: document.getElementById('expUnitPrice').value || null,
+    amount
+  };
+  if(editingExpenseId){
+    const idx = state.expenses.findIndex(e=>e.id===editingExpenseId);
+    state.expenses[idx] = Object.assign({id:editingExpenseId}, payload);
+    editingExpenseId = null;
+  } else {
+    state.expenses.push(Object.assign({id: uid()}, payload));
+  }
+  saveState();
+  renderExpenses();
+}
+
+// ----- SALES (each row = one listing event) -----
+let editingSaleId = null;
+
+function renderSales(){
+  const el = document.getElementById('page-sales');
+  el.innerHTML = `
+    <div class="card">
+      <h2 id="saleFormTitle">Log a listing</h2>
+      <p class="hint">One row = one time you posted a sell order. If it only partially fills and you relist the leftover at a new price, add a <b>second row</b> for that relist — don't edit the original.</p>
+      <div class="form-banner" id="saleEditBanner">Editing an existing entry — Save changes or Cancel below.</div>
+      <div class="grid2">
+        <div class="field"><label>Date</label><input type="date" id="saleDate"></div>
+        <div class="field"><label>Sold by</label><select id="saleSeller">${state.partners.map(p=>`<option value="${p.id}">${p.name} ${p.premium?'(premium)':'(non-premium)'}</option>`).join('')}</select></div>
+      </div>
+      <div class="field"><label>Item</label><input type="text" id="saleItem" placeholder="e.g. Grown cow / raw hide / milk"></div>
+      <div class="grid3">
+        <div class="field"><label>Qty listed</label><input type="number" id="saleQtyListed" min="1" step="1" value="1"></div>
+        <div class="field"><label>Price per unit</label><input type="number" id="salePrice" min="0" step="1" placeholder="0"></div>
+        <div class="field"><label>Qty actually sold</label><input type="number" id="saleQtySold" min="0" step="1" placeholder="same as listed"></div>
+      </div>
+      <div class="field optional"><label>Note (optional)</label><input type="text" id="saleNote" placeholder="e.g. relist of leftover from Jul 29 listing"></div>
+      <div id="salePreview" class="calc-result" style="display:none;"></div>
+      <div class="row-inline" style="margin-top:14px;">
+        <button class="btn" id="addSaleBtn">Add listing</button>
+        <button class="btn ghost" id="cancelSaleEdit" style="display:none;">Cancel edit</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Sales log</h2>
+      <table>
+        <thead><tr><th>Date</th><th>Item</th><th>Seller</th><th class="num">Listed / Sold</th><th class="num">Fees</th><th class="num">Net</th><th></th></tr></thead>
+        <tbody id="saleRows"></tbody>
+      </table>
+    </div>
+  `;
+  ['saleQtyListed','salePrice','saleQtySold','saleSeller'].forEach(id=>{
+    document.getElementById(id).addEventListener('input', updateSalePreview);
+    document.getElementById(id).addEventListener('change', updateSalePreview);
+  });
+
+  function updateSalePreview(){
+    const qtyListed = Number(document.getElementById('saleQtyListed').value)||0;
+    const price = Number(document.getElementById('salePrice').value)||0;
+    const qtySoldRaw = document.getElementById('saleQtySold').value;
+    const qtySold = qtySoldRaw==='' ? qtyListed : Number(qtySoldRaw);
+    if(qtyListed<=0 || price<=0){ document.getElementById('salePreview').style.display='none'; return; }
+    const r = computeSaleNet({ qtyListed, price, qtySold, seller: document.getElementById('saleSeller').value });
+    const p = document.getElementById('salePreview');
+    p.style.display='block';
+    p.innerHTML = `
+      <div class="line"><span>Listed value (${r.qtyListed} × ${money(price)})</span><span>${money(r.listedValue)}</span></div>
+      <div class="line"><span>Setup fee (${state.taxRates.setupFee}% of listed value)</span><span>−${money(r.setupFee)}</span></div>
+      <div class="line"><span>Sold value (${r.qtySold} × ${money(price)})</span><span>${money(r.soldValue)}</span></div>
+      <div class="line"><span>Sales tax (${r.taxRatePct}% of sold value)</span><span>−${money(r.tax)}</span></div>
+      ${r.unfilled>0?`<div class="line"><span>Unfilled, still on the board</span><span>${r.unfilled} units</span></div>`:''}
+      <div class="line final"><span>Net to seller</span><span>${money(r.net)}</span></div>
+    `;
+  }
+
+  document.getElementById('addSaleBtn').addEventListener('click', saveSaleForm);
+  document.getElementById('cancelSaleEdit').addEventListener('click', ()=>{ editingSaleId=null; renderSales(); });
+  renderSaleRows();
+}
+
+function saveSaleForm(){
+  const qtyListed = Number(document.getElementById('saleQtyListed').value);
+  const price = Number(document.getElementById('salePrice').value);
+  if(!qtyListed || !price){ return; }
+  const qtySoldRaw = document.getElementById('saleQtySold').value;
+  const qtySold = qtySoldRaw==='' ? qtyListed : Number(qtySoldRaw);
+  const payload = {
+    date: document.getElementById('saleDate').value || todayStr(),
+    item: document.getElementById('saleItem').value.trim(),
+    qtyListed, price, qtySold,
+    seller: document.getElementById('saleSeller').value,
+    note: document.getElementById('saleNote').value.trim()
+  };
+  if(editingSaleId){
+    const idx = state.sales.findIndex(s=>s.id===editingSaleId);
+    state.sales[idx] = Object.assign({id:editingSaleId}, payload);
+    editingSaleId = null;
+  } else {
+    state.sales.push(Object.assign({id: uid()}, payload));
+  }
+  saveState();
+  renderSales();
+}
+
+function renderSaleRows(){
+  const tbody = document.getElementById('saleRows');
+  const rows = [...state.sales].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  if(rows.length===0){
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="7">No listings logged yet</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = rows.map(s=>{
+    const r = computeSaleNet(s);
+    return `<tr class="${s.id===editingSaleId?'editing-row':''}">
+      <td>${fmtDate(s.date)}</td>
+      <td class="desc">${s.item||'—'} ${s.note?`<div class="hint" style="margin:2px 0 0;">${s.note}</div>`:''} ${r.unfilled>0?'<span class="pill gold">partial fill</span>':''}</td>
+      <td class="desc">${partnerName(s.seller)}</td>
+      <td class="num">${r.qtyListed} / ${r.qtySold}</td>
+      <td class="num">${money(r.setupFee+r.tax)}</td>
+      <td class="num">${money(r.net)}</td>
+      <td class="actions"><button class="btn edit" data-edit-sale="${s.id}">Edit</button><button class="btn danger" data-del-sale="${s.id}">Remove</button></td>
+    </tr>`;
+  }).join('');
+  tbody.querySelectorAll('[data-del-sale]').forEach(b=>b.addEventListener('click', ()=>{
+    state.sales = state.sales.filter(s=>s.id!==b.dataset.delSale);
+    if(editingSaleId===b.dataset.delSale) editingSaleId=null;
+    saveState(); renderSales();
+  }));
+  tbody.querySelectorAll('[data-edit-sale]').forEach(b=>b.addEventListener('click', ()=>{
+    const s = state.sales.find(x=>x.id===b.dataset.editSale);
+    editingSaleId = s.id;
+    document.getElementById('saleDate').value = s.date||'';
+    document.getElementById('saleSeller').value = s.seller;
+    document.getElementById('saleItem').value = s.item||'';
+    document.getElementById('saleQtyListed').value = s.qtyListed;
+    document.getElementById('salePrice').value = s.price;
+    document.getElementById('saleQtySold').value = s.qtySold;
+    document.getElementById('saleNote').value = s.note||'';
+    document.getElementById('saleFormTitle').textContent = 'Edit listing';
+    document.getElementById('saleEditBanner').classList.add('show');
+    document.getElementById('addSaleBtn').textContent = 'Save changes';
+    document.getElementById('cancelSaleEdit').style.display = 'inline-block';
+    document.getElementById('saleQtyListed').dispatchEvent(new Event('input'));
+    window.scrollTo({top:0, behavior:'smooth'});
+  }));
+}
+
+// ----- CALCULATOR (standalone, not logged) -----
+function renderCalculator(){
+  const el = document.getElementById('page-calculator');
+  el.innerHTML = `
+    <div class="card">
+      <h2>Quick market tax calculator</h2>
+      <p class="hint">One-off math — doesn't save anything to the ledger. Good for deciding whether relisting leftover stock at a lower price still beats holding.</p>
+      <div class="grid3">
+        <div class="field"><label>Qty listed</label><input type="number" id="calcQtyListed" min="1" value="1"></div>
+        <div class="field"><label>Price per unit</label><input type="number" id="calcPrice" min="0" placeholder="0"></div>
+        <div class="field"><label>Qty actually sold</label><input type="number" id="calcQtySold" min="0" placeholder="same as listed"></div>
+      </div>
+      <div class="field"><label>Premium status of the seller</label>
+        <div class="toggle-row">
+          <div class="toggle on" id="calcPremiumOn">Premium (${state.taxRates.premiumTax}% tax)</div>
+          <div class="toggle" id="calcPremiumOff">Non-premium (${state.taxRates.nonPremiumTax}% tax)</div>
+        </div>
+      </div>
+      <div id="calcResult" class="calc-result" style="display:none;"></div>
+    </div>
+  `;
+  let premium = true;
+  const onBtn = document.getElementById('calcPremiumOn');
+  const offBtn = document.getElementById('calcPremiumOff');
+  onBtn.addEventListener('click', ()=>{ premium=true; onBtn.classList.add('on'); offBtn.classList.remove('on'); update(); });
+  offBtn.addEventListener('click', ()=>{ premium=false; offBtn.classList.add('on'); onBtn.classList.remove('on'); update(); });
+  ['calcQtyListed','calcPrice','calcQtySold'].forEach(id=>document.getElementById(id).addEventListener('input', update));
+
+  function update(){
+    const qtyListed = Number(document.getElementById('calcQtyListed').value)||0;
+    const price = Number(document.getElementById('calcPrice').value)||0;
+    const qtySoldRaw = document.getElementById('calcQtySold').value;
+    const qtySold = qtySoldRaw==='' ? qtyListed : Number(qtySoldRaw);
+    const box = document.getElementById('calcResult');
+    if(qtyListed<=0 || price<=0){ box.style.display='none'; return; }
+    const listedValue = qtyListed*price;
+    const soldValue = Math.min(qtySold,qtyListed)*price;
+    const setupRate = (Number(state.taxRates.setupFee)||0)/100;
+    const taxRate = (premium?Number(state.taxRates.premiumTax):Number(state.taxRates.nonPremiumTax))/100;
+    const setupFee = listedValue*setupRate;
+    const tax = soldValue*taxRate;
+    const net = soldValue-setupFee-tax;
+    box.style.display='block';
+    box.innerHTML = `
+      <div class="line"><span>Listed value</span><span>${money(listedValue)}</span></div>
+      <div class="line"><span>Setup fee (${state.taxRates.setupFee}%)</span><span>−${money(setupFee)}</span></div>
+      <div class="line"><span>Sold value</span><span>${money(soldValue)}</span></div>
+      <div class="line"><span>Sales tax (${(taxRate*100).toFixed(1)}%)</span><span>−${money(tax)}</span></div>
+      <div class="line final"><span>Net proceeds</span><span>${money(net)}</span></div>
+    `;
+  }
+}
+
+// ----- SETTLEMENTS -----
+let editingSettleId = null;
+
+function renderSettlements(){
+  const el = document.getElementById('page-settlements');
+  el.innerHTML = `
+    <div class="card">
+      <h2 id="settleFormTitle">Log a settlement</h2>
+      <p class="hint">Record it once silver actually changes hands in-game between you two, to true up the balance on the Dashboard.</p>
+      <div class="form-banner" id="settleEditBanner">Editing an existing entry — Save changes or Cancel below.</div>
+      <div class="grid3">
+        <div class="field"><label>Date</label><input type="date" id="setDate"></div>
+        <div class="field"><label>From</label><select id="setFrom">${state.partners.map(p=>`<option value="${p.id}">${p.name}</option>`).join('')}</select></div>
+        <div class="field"><label>To</label><select id="setTo">${state.partners.map((p,i)=>`<option value="${p.id}" ${i===1?'selected':''}>${p.name}</option>`).join('')}</select></div>
+      </div>
+      <div class="grid2">
+        <div class="field"><label>Amount</label><input type="number" id="setAmount" min="0" placeholder="0"></div>
+        <div class="field"><label>Note (optional)</label><input type="text" id="setNote" placeholder="e.g. weekly settle-up"></div>
+      </div>
+      <div class="row-inline">
+        <button class="btn" id="addSettleBtn">Log settlement</button>
+        <button class="btn ghost" id="cancelSettleEdit" style="display:none;">Cancel edit</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Settlement history</h2>
+      <table>
+        <thead><tr><th>Date</th><th>From</th><th>To</th><th class="num">Amount</th><th>Note</th><th></th></tr></thead>
+        <tbody id="settleRows"></tbody>
+      </table>
+    </div>
+  `;
+  document.getElementById('addSettleBtn').addEventListener('click', saveSettleForm);
+  document.getElementById('cancelSettleEdit').addEventListener('click', ()=>{ editingSettleId=null; renderSettlements(); });
+  renderSettleRows();
+}
+
+function saveSettleForm(){
+  const amount = Number(document.getElementById('setAmount').value);
+  if(!amount || amount<=0) return;
+  const payload = {
+    date: document.getElementById('setDate').value || todayStr(),
+    from: document.getElementById('setFrom').value,
+    to: document.getElementById('setTo').value,
+    amount, note: document.getElementById('setNote').value.trim()
+  };
+  if(editingSettleId){
+    const idx = state.settlements.findIndex(s=>s.id===editingSettleId);
+    state.settlements[idx] = Object.assign({id:editingSettleId}, payload);
+    editingSettleId = null;
+  } else {
+    state.settlements.push(Object.assign({id: uid()}, payload));
+  }
+  saveState();
+  renderSettlements();
+}
+
+function renderSettleRows(){
+  const tbody = document.getElementById('settleRows');
+  const rows = [...state.settlements].sort((a,b)=>(b.date||'').localeCompare(a.date||''));
+  if(rows.length===0){
+    tbody.innerHTML = `<tr class="empty-row"><td colspan="6">No settlements logged yet</td></tr>`;
+    return;
+  }
+  tbody.innerHTML = rows.map(s=>`
+    <tr class="${s.id===editingSettleId?'editing-row':''}">
+      <td>${fmtDate(s.date)}</td>
+      <td class="desc">${partnerName(s.from)}</td>
+      <td class="desc">${partnerName(s.to)}</td>
+      <td class="num">${money(s.amount)}</td>
+      <td class="desc">${s.note||'—'}</td>
+      <td class="actions"><button class="btn edit" data-edit-set="${s.id}">Edit</button><button class="btn danger" data-del-set="${s.id}">Remove</button></td>
+    </tr>
+  `).join('');
+  tbody.querySelectorAll('[data-del-set]').forEach(b=>b.addEventListener('click', ()=>{
+    state.settlements = state.settlements.filter(s=>s.id!==b.dataset.delSet);
+    if(editingSettleId===b.dataset.delSet) editingSettleId=null;
+    saveState(); renderSettlements();
+  }));
+  tbody.querySelectorAll('[data-edit-set]').forEach(b=>b.addEventListener('click', ()=>{
+    const s = state.settlements.find(x=>x.id===b.dataset.editSet);
+    editingSettleId = s.id;
+    document.getElementById('setDate').value = s.date||'';
+    document.getElementById('setFrom').value = s.from;
+    document.getElementById('setTo').value = s.to;
+    document.getElementById('setAmount').value = s.amount;
+    document.getElementById('setNote').value = s.note||'';
+    document.getElementById('settleFormTitle').textContent = 'Edit settlement';
+    document.getElementById('settleEditBanner').classList.add('show');
+    document.getElementById('addSettleBtn').textContent = 'Save changes';
+    document.getElementById('cancelSettleEdit').style.display = 'inline-block';
+    window.scrollTo({top:0, behavior:'smooth'});
+  }));
+}
+
+// ----- SETUP -----
+function renderSetup(){
+  const el = document.getElementById('page-setup');
+  el.innerHTML = `
+    <div class="card">
+      <h2>Partners</h2>
+      ${state.partners.map(p=>`
+        <div class="row-inline" style="margin-bottom:12px;">
+          <div class="field" style="flex:2; margin-bottom:0;"><label>Name</label><input type="text" data-partner-name="${p.id}" value="${p.name}"></div>
+          <div class="field" style="flex:1; margin-bottom:0;"><label>Premium account</label>
+            <div class="toggle-row" style="margin-bottom:0;">
+              <div class="toggle ${p.premium?'on':''}" data-partner-premium="${p.id}">${p.premium?'Premium':'Non-premium'}</div>
+            </div>
+          </div>
+        </div>
+      `).join('')}
+    </div>
+    <div class="card">
+      <h2>Profit split</h2>
+      <div class="toggle-row">
+        <div class="toggle ${state.splitMode==='equal'?'on':''}" id="splitEqualBtn">Equal split (${Math.round(100/state.partners.length)}% each)</div>
+        <div class="toggle ${state.splitMode==='custom'?'on':''}" id="splitCustomBtn">Custom percentages</div>
+      </div>
+      <div id="customSplitFields" style="display:${state.splitMode==='custom'?'grid':'none'}; grid-template-columns:repeat(${state.partners.length},1fr); gap:12px;">
+        ${state.partners.map(p=>`<div class="field"><label>${p.name} %</label><input type="number" data-split="${p.id}" value="${state.customSplits[p.id]||0}" min="0" max="100"></div>`).join('')}
+      </div>
+    </div>
+    <div class="card">
+      <h2>Market tax rates</h2>
+      <p class="hint">Defaults reflect commonly cited Albion rates — edit if these change or differ for your server.</p>
+      <div class="grid3">
+        <div class="field"><label>Setup fee (%)</label><input type="number" id="rateSetup" value="${state.taxRates.setupFee}" step="0.1"></div>
+        <div class="field"><label>Sales tax, premium (%)</label><input type="number" id="ratePremium" value="${state.taxRates.premiumTax}" step="0.1"></div>
+        <div class="field"><label>Sales tax, non-premium (%)</label><input type="number" id="rateNonPremium" value="${state.taxRates.nonPremiumTax}" step="0.1"></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Data &amp; sharing</h2>
+      <p class="hint">This ledger's data lives in a Firestore database, synced live — when your partner adds a row, you'll see it appear without reloading. Both of you just need the page URL.</p>
+      <p class="hint" style="margin-bottom:14px;">Download a backup occasionally anyway — cheap insurance, costs nothing.</p>
+      <div class="row-inline">
+        <button class="btn" id="downloadBackupBtn">Download backup (JSON)</button>
+        <button class="btn ghost" id="restoreBackupBtn">Restore from backup</button>
+        <input type="file" id="restoreFileInput" accept="application/json" style="display:none;">
+      </div>
+      <p class="hint" id="restoreStatus" style="margin:10px 0 0;"></p>
+    </div>
+  `;
+
+  document.getElementById('downloadBackupBtn').addEventListener('click', ()=>{
+    const blob = new Blob([JSON.stringify(state, null, 2)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `drovers-ledger-backup-${todayStr()}.json`;
+    document.body.appendChild(a); a.click(); a.remove();
+    URL.revokeObjectURL(url);
+  });
+  document.getElementById('restoreBackupBtn').addEventListener('click', ()=>{
+    document.getElementById('restoreFileInput').click();
+  });
+  document.getElementById('restoreFileInput').addEventListener('change', (e)=>{
+    const file = e.target.files[0];
+    if(!file) return;
+    const reader = new FileReader();
+    reader.onload = () => {
+      try{
+        const parsed = JSON.parse(reader.result);
+        if(!parsed.partners || !parsed.expenses){ throw new Error('not a valid backup file'); }
+        state = Object.assign(structuredClone(DEFAULT_STATE), parsed);
+        saveState();
+        document.getElementById('restoreStatus').textContent = 'Restored — data reloaded from backup.';
+        document.getElementById('restoreStatus').style.color = 'var(--sage-bright)';
+        renderAll();
+      } catch(err){
+        document.getElementById('restoreStatus').textContent = "Couldn't read that file — make sure it's a backup downloaded from this ledger.";
+        document.getElementById('restoreStatus').style.color = 'var(--rust-bright)';
+      }
+    };
+    reader.readAsText(file);
+    e.target.value = '';
+  });
+
+  el.querySelectorAll('[data-partner-name]').forEach(inp=>inp.addEventListener('input', ()=>{
+    const p = state.partners.find(p=>p.id===inp.dataset.partnerName);
+    p.name = inp.value; saveState(); document.getElementById('partnerNamesLine').textContent = state.partners.map(p=>p.name).join(' & ');
+  }));
+  el.querySelectorAll('[data-partner-premium]').forEach(btn=>btn.addEventListener('click', ()=>{
+    const p = state.partners.find(p=>p.id===btn.dataset.partnerPremium);
+    p.premium = !p.premium;
+    saveState(); renderSetup();
+  }));
+  document.getElementById('splitEqualBtn').addEventListener('click', ()=>{ state.splitMode='equal'; saveState(); renderSetup(); });
+  document.getElementById('splitCustomBtn').addEventListener('click', ()=>{ state.splitMode='custom'; saveState(); renderSetup(); });
+  el.querySelectorAll('[data-split]').forEach(inp=>inp.addEventListener('input', ()=>{
+    state.customSplits[inp.dataset.split] = Number(inp.value); saveState();
+  }));
+  ['rateSetup','ratePremium','rateNonPremium'].forEach(id=>{
+    document.getElementById(id).addEventListener('input', ()=>{
+      state.taxRates.setupFee = Number(document.getElementById('rateSetup').value);
+      state.taxRates.premiumTax = Number(document.getElementById('ratePremium').value);
+      state.taxRates.nonPremiumTax = Number(document.getElementById('rateNonPremium').value);
+      saveState();
+    });
+  });
+}
+
+loadState();
+</script>
+</body>
+</html>
